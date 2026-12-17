@@ -2,131 +2,121 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>22,000 × "I Love You Jerin ❤️"</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>I Love You Jerin ❤️</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background: #000;
-      color: #fff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    html, body {
+      width: 100%;
+      height: 100%;
       overflow: hidden;
-      width: 100vw;
-      height: 100vh;
+      background: radial-gradient(circle at 50% 45%, #16040b 0%, #050103 65%, #000 100%);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      touch-action: none;
     }
-    canvas { display: block; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+
     .hud {
       position: fixed;
-      top: 28px;
-      left: 32px;
+      top: 22px;
+      left: 24px;
       pointer-events: none;
       z-index: 10;
       user-select: none;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
     }
     .hud .count {
-      font-size: 38px;
+      font-size: clamp(28px, 5vw, 42px);
       font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1.05;
       font-variant-numeric: tabular-nums;
+      background: linear-gradient(90deg, #fff, #ff85b3);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
     .hud .subtitle {
-      font-size: 15px;
-      color: rgba(255, 255, 255, 0.88);
+      font-size: 14px;
+      color: rgba(255, 225, 236, 0.9);
       margin-top: 4px;
     }
     .hud .langs {
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.55);
+      font-size: 12px;
+      color: rgba(255, 190, 215, 0.6);
       margin-top: 2px;
-      font-variant-numeric: tabular-nums;
     }
+
     .controls {
       position: fixed;
-      bottom: 24px;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 10;
       display: flex;
-      gap: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 92%;
     }
     button {
-      background: rgba(255, 255, 255, 0.09);
-      color: rgba(255, 255, 255, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 105, 155, 0.12);
+      color: #ffe8f0;
+      border: 1px solid rgba(255, 130, 175, 0.28);
       padding: 8px 16px;
       border-radius: 999px;
       font-size: 13px;
       cursor: pointer;
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(6px);
+      transition: transform 0.15s, background 0.2s;
     }
-    button:hover {
-      background: rgba(255, 255, 255, 0.18);
-    }
-    #errorBox {
-      display: none;
+    button:hover { background: rgba(255, 105, 155, 0.25); }
+    button:active { transform: scale(0.95); }
+
+    .hint {
       position: fixed;
-      inset: 24px;
-      background: rgba(40, 10, 15, 0.95);
-      border: 1px solid #ff5c77;
-      border-radius: 12px;
-      padding: 20px;
-      z-index: 50;
-      font-family: monospace;
-      font-size: 13px;
-      white-space: pre-wrap;
-      overflow: auto;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: rgba(255, 200, 220, 0.4);
+      pointer-events: none;
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
-  <div id="errorBox"></div>
+  <canvas id="c"></canvas>
 
   <div class="hud">
     <div class="count" id="countEl">0</div>
     <div class="subtitle">times "I Love You Jerin ❤️"</div>
-    <div class="langs"><span id="langEl">0</span> messages &amp; languages</div>
+    <div class="langs" id="statusEl">Gathering petals…</div>
   </div>
+
+  <div class="hint">Drag to spin · Scroll / pinch to zoom · Tap anywhere for hearts</div>
 
   <div class="controls">
     <button id="replayBtn">Replay</button>
-    <button id="zoomBtn">Zoom into petals</button>
+    <button id="zoomBtn">Zoom in</button>
+    <button id="burstBtn">Heart burst ❤️</button>
   </div>
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const countEl = document.getElementById('countEl');
+    const statusEl = document.getElementById('statusEl');
+    const zoomBtn = document.getElementById('zoomBtn');
 
-  <script type="module">
-    const errorBox = document.getElementById('errorBox');
-    function showError(msg) {
-      errorBox.style.display = 'block';
-      errorBox.textContent = 'Error loading 3D scene:\n' + msg;
-    }
-    window.addEventListener('error', (e) => showError(e.message || String(e)));
-    window.addEventListener('unhandledrejection', (e) => showError(e.reason?.message || String(e.reason)));
-
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
+    // Phrases (heavily weighted toward "I Love You Jerin ❤️")
     const PHRASES = [
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
-      'I Love You Jerin ❤️',
       'I Love You Jerin ❤️',
       'I Love You Jerin ❤️',
       'I Love You Jerin ❤️',
@@ -135,338 +125,339 @@
       'Forever Jerin ❤️',
       'Always Jerin ❤️',
       'My heart: Jerin ❤️',
-      'Jerin ❤️',
-      'Jerin ❤️',
-      'Jerin ❤️',
-      'Jerin ❤️',
       'আমি তোমায় ভালোবাসি জেরিন ❤️',
-      'জেরিন, ভালোবাসি ❤️',
       'Te amo, Jerin ❤️',
       'Je t’aime, Jerin ❤️',
-      'Ich liebe dich, Jerin ❤️',
       'Ti amo, Jerin ❤️',
-      'Eu te amo, Jerin ❤️',
       '사랑해 জেরিন ❤️',
-      '愛してる ジェリン ❤️',
-      '我爱你 Jerin ❤️',
-      'أحبك جيرين ❤️',
-      'मैं तुमसे प्यार करता हूँ जेरिन ❤️',
-      'Mahal kita, Jerin ❤️',
-      'Anh yêu em, Jerin ❤️',
-      'Seni seviyorum, Jerin ❤️',
-      'Я люблю тебя, Джерин ❤️',
-      'Ik hou van jou, Jerin ❤️',
-      'Jag älskar dig, Jerin ❤️',
-      'S’agapo, Jerin ❤️',
-      'Mi amas vin, Jerin ❤️',
-      'Aloha au iā ʻoe, Jerin ❤️',
-      'Nakupenda, Jerin ❤️',
-      'Szeretlek, Jerin ❤️',
-      'Kocham cię, Jerin ❤️',
+      'Jerin ❤️',
     ];
 
-    const TOTAL = 22000;
-    const PETAL_COUNT = 19200;
-    const STEM_COUNT = TOTAL - PETAL_COUNT;
+    // Pre-render each phrase once into colored offscreen canvases (super fast!)
+    const TINT_PINK = ['#ff4d88', '#ff6fa1', '#ff8fb8', '#ffb3cf', '#e02464', '#ff2e73'];
+    const TINT_GREEN = ['#2f9e5b', '#3cb371', '#52c482', '#267d47'];
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x000000);
-
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 100);
-    const defaultCamPos = new THREE.Vector3(0, 1.0, 5.4);
-    const closeCamPos = new THREE.Vector3(0.45, 0.72, 1.35);
-    camera.position.copy(defaultCamPos);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    if (!renderer.getContext()) {
-      throw new Error('WebGL context could not be initialized in this browser.');
+    function createTextSprite(text, color, fontSize = 16) {
+      const off = document.createElement('canvas');
+      const octx = off.getContext('2d');
+      octx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Bengali", sans-serif`;
+      const w = Math.ceil(octx.measureText(text).width) + 12;
+      const h = fontSize + 10;
+      off.width = w;
+      off.height = h;
+      octx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Bengali", sans-serif`;
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.fillStyle = color;
+      octx.fillText(text, w / 2, h / 2 + 1);
+      return off;
     }
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    document.body.appendChild(renderer.domElement);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.target.set(0, 0.2, 0);
-
-    const COLS = 8;
-    const ROWS = Math.ceil(PHRASES.length / COLS);
-    const CELL_W = 280;
-    const CELL_H = 44;
-
-    const atlasCanvas = document.createElement('canvas');
-    atlasCanvas.width = COLS * CELL_W;
-    atlasCanvas.height = ROWS * CELL_H;
-    const ctx = atlasCanvas.getContext('2d');
-    ctx.clearRect(0, 0, atlasCanvas.width, atlasCanvas.height);
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '600 20px "Segoe UI", "Noto Sans Bengali", "Noto Sans CJK SC", "Noto Sans Arabic", system-ui, sans-serif';
-
+    const petalSprites = [];
     for (let i = 0; i < PHRASES.length; i++) {
-      const col = i % COLS;
-      const row = Math.floor(i / COLS);
-      ctx.fillText(PHRASES[i], col * CELL_W + CELL_W / 2, row * CELL_H + CELL_H / 2, CELL_W - 14);
-    }
-
-    const atlasTexture = new THREE.CanvasTexture(atlasCanvas);
-    atlasTexture.colorSpace = THREE.SRGBColorSpace;
-    atlasTexture.minFilter = THREE.LinearFilter;
-    atlasTexture.magFilter = THREE.LinearFilter;
-
-    const geo = new THREE.PlaneGeometry(0.30, 0.048);
-
-    const startPos = new Float32Array(TOTAL * 3);
-    const budPos = new Float32Array(TOTAL * 3);
-    const bloomPos = new Float32Array(TOTAL * 3);
-    const colorArr = new Float32Array(TOTAL * 3);
-    const uvOffsetArr = new Float32Array(TOTAL * 2);
-    const delayArr = new Float32Array(TOTAL);
-    const scaleArr = new Float32Array(TOTAL);
-    const rotArr = new Float32Array(TOTAL * 2);
-
-    const tmpColor = new THREE.Color();
-    let idx = 0;
-
-    const layers = 14;
-    for (let l = 0; l < layers; l++) {
-      const lf = l / (layers - 1);
-      const petals = Math.floor(6 + lf * 10);
-      const countInLayer = Math.floor(PETAL_COUNT / layers);
-      const layerPhase = l * 0.6180339 * Math.PI * 2;
-
-      for (let k = 0; k < countInLayer && idx < PETAL_COUNT; k++) {
-        const pIdx = Math.floor(Math.random() * petals);
-        const u = Math.random() * 2 - 1;
-        const v = Math.pow(Math.random(), 0.65);
-        const theta = layerPhase + (pIdx / petals) * Math.PI * 2 + u * (0.35 + lf * 0.25);
-
-        const ruffle = Math.sin(u * 12 + pIdx * 2.4 + lf * 5.0) * 0.09 * Math.pow(v, 1.4);
-
-        const budR = (0.12 + lf * 0.45) * (0.35 + 0.65 * v);
-        const budY = 0.15 + v * 1.15 - lf * 0.08;
-        budPos[idx * 3 + 0] = Math.cos(theta) * budR;
-        budPos[idx * 3 + 1] = budY;
-        budPos[idx * 3 + 2] = Math.sin(theta) * budR;
-
-        const spread = 0.15 + lf * 1.15;
-        const bloomR = 0.08 + v * spread + ruffle * 0.5;
-        const bloomY = 0.22 + v * (0.95 - lf * 0.25) + Math.abs(u) * 0.08 * v + ruffle;
-
-        bloomPos[idx * 3 + 0] = Math.cos(theta) * bloomR;
-        bloomPos[idx * 3 + 1] = bloomY;
-        bloomPos[idx * 3 + 2] = Math.sin(theta) * bloomR;
-
-        startPos[idx * 3 + 0] = (Math.random() - 0.5) * 9.5;
-        startPos[idx * 3 + 1] = (Math.random() - 0.5) * 3.8 + 0.2;
-        startPos[idx * 3 + 2] = (Math.random() - 0.5) * 2.2;
-
-        rotArr[idx * 2 + 0] = theta + Math.PI * 0.5;
-        rotArr[idx * 2 + 1] = (0.5 - v) * 0.85;
-
-        const tipHighlight = Math.pow(v, 1.5) * 0.34;
-        const hue = 0.90 + lf * 0.035 + (Math.random() - 0.5) * 0.015;
-        const sat = 0.55 + (1 - v) * 0.2;
-        const light = 0.20 + lf * 0.16 + tipHighlight + (Math.random() - 0.5) * 0.05;
-        tmpColor.setHSL(hue, Math.min(1, sat), Math.min(0.85, light));
-        colorArr[idx * 3 + 0] = tmpColor.r;
-        colorArr[idx * 3 + 1] = tmpColor.g;
-        colorArr[idx * 3 + 2] = tmpColor.b;
-
-        const phraseI = Math.floor(Math.random() * PHRASES.length);
-        uvOffsetArr[idx * 2 + 0] = (phraseI % COLS) / COLS;
-        uvOffsetArr[idx * 2 + 1] = 1 - (Math.floor(phraseI / COLS) + 1) / ROWS;
-
-        delayArr[idx] = Math.random() * 0.45;
-        scaleArr[idx] = 0.72 + Math.random() * 0.5;
-        idx++;
+      for (const col of TINT_PINK) {
+        petalSprites.push(createTextSprite(PHRASES[i], col, 14));
       }
     }
+    const stemSprites = TINT_GREEN.map(col => createTextSprite('Jerin ❤️', col, 13));
 
-    for (let s = 0; s < STEM_COUNT && idx < TOTAL; s++) {
-      const isLeaf = s > STEM_COUNT * 0.55;
-      let x, y, z, yaw = 0, pitch = 0;
+    // Pre-render a soft glow dot sprite
+    const glowSprite = (() => {
+      const off = document.createElement('canvas');
+      off.width = off.height = 64;
+      const g = off.getContext('2d').createRadialGradient(32, 32, 2, 32, 32, 32);
+      g.addColorStop(0, 'rgba(255, 110, 165, 0.9)');
+      g.addColorStop(0.4, 'rgba(255, 60, 120, 0.25)');
+      g.addColorStop(1, 'rgba(255, 60, 120, 0)');
+      off.getContext('2d').fillStyle = g;
+      off.getContext('2d').fillRect(0, 0, 64, 64);
+      return off;
+    })();
 
+    // Responsive DPI cap (max 1.5 keeps mobile super fast & sharp)
+    let W = 0, H = 0, dpr = 1;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Build particles (optimized count for silky 60fps everywhere)
+    const DISPLAY_COUNT_TARGET = 22000;
+    const PETAL_N = 1850;
+    const STEM_N = 320;
+    const particles = [];
+
+    // Flower petals (layered ruffled carnation/rose shape)
+    const layers = 11;
+    for (let i = 0; i < PETAL_N; i++) {
+      const l = i % layers;
+      const lf = l / (layers - 1);
+      const petalsInLayer = Math.floor(6 + lf * 9);
+      const pIdx = Math.floor(Math.random() * petalsInLayer);
+      const u = Math.random() * 2 - 1;
+      const v = Math.pow(Math.random(), 0.72);
+      const theta = l * 0.618 * Math.PI * 2 + (pIdx / petalsInLayer) * Math.PI * 2 + u * (0.35 + lf * 0.2);
+      const ruffle = Math.sin(u * 10 + pIdx * 2.2) * 14 * v * v;
+
+      // Bud (tight)
+      const budR = (14 + lf * 68) * (0.3 + 0.7 * v);
+      const budY = -10 - v * 135 + lf * 12;
+
+      // Bloom (open & lush)
+      const bloomR = 18 + v * (32 + lf * 135) + ruffle * 0.45;
+      const bloomY = -18 - v * (115 - lf * 26) + Math.abs(u) * 12 * v + ruffle;
+
+      particles.push({
+        sx: (Math.random() - 0.5) * 900,
+        sy: (Math.random() - 0.5) * 520,
+        sz: (Math.random() - 0.5) * 450,
+        bx: Math.cos(theta) * budR,
+        by: budY,
+        bz: Math.sin(theta) * budR,
+        fx: Math.cos(theta) * bloomR,
+        fy: bloomY,
+        fz: Math.sin(theta) * bloomR,
+        sprite: petalSprites[Math.floor(Math.random() * petalSprites.length)],
+        delay: Math.random() * 0.42,
+        scale: 0.48 + Math.random() * 0.42 + lf * 0.14,
+        phase: Math.random() * Math.PI * 2,
+        isPetal: true,
+      });
+    }
+
+    // Curved stem + 2 leaves
+    for (let i = 0; i < STEM_N; i++) {
+      const isLeaf = i > STEM_N * 0.58;
+      let fx, fy, fz;
       if (!isLeaf) {
         const t = Math.random();
-        y = -1.75 + t * 2.0;
-        const cx = Math.sin(t * 2.4) * 0.07;
-        const cz = Math.cos(t * 1.7) * 0.04;
+        fy = -15 + t * 210;
+        const cx = Math.sin(t * 2.6) * 14;
+        const cz = Math.cos(t * 1.8) * 6;
         const a = Math.random() * Math.PI * 2;
-        const r = 0.03 + t * 0.035;
-        x = cx + Math.cos(a) * r;
-        z = cz + Math.sin(a) * r;
-        yaw = a + Math.PI * 0.5;
-        tmpColor.setHSL(0.35 + (Math.random() - 0.5) * 0.04, 0.46, 0.25 + Math.random() * 0.2);
+        const r = 4 + (1 - t) * 5;
+        fx = cx + Math.cos(a) * r;
+        fz = cz + Math.sin(a) * r;
       } else {
-        const side = s % 2 === 0 ? 1 : -1;
+        const side = i % 2 === 0 ? 1 : -1;
         const u = Math.random();
-        const w = (Math.random() * 2 - 1) * Math.sin(u * Math.PI) * 0.22;
-        x = side * (0.06 + u * 0.78);
-        y = -0.65 + side * 0.12 + Math.sin(u * Math.PI * 0.75) * 0.18 - u * 0.15;
-        z = w;
-        yaw = side > 0 ? 0 : Math.PI;
-        pitch = -0.25;
-        tmpColor.setHSL(0.36 + (Math.random() - 0.5) * 0.04, 0.48, 0.28 + Math.random() * 0.24);
+        const w = (Math.random() * 2 - 1) * Math.sin(u * Math.PI) * 26;
+        fx = side * (8 + u * 112);
+        fy = 85 + side * 14 - Math.sin(u * Math.PI * 0.75) * 32 + u * 18;
+        fz = w;
       }
-
-      budPos[idx * 3 + 0] = bloomPos[idx * 3 + 0] = x;
-      budPos[idx * 3 + 1] = bloomPos[idx * 3 + 1] = y;
-      budPos[idx * 3 + 2] = bloomPos[idx * 3 + 2] = z;
-
-      startPos[idx * 3 + 0] = (Math.random() - 0.5) * 9.0;
-      startPos[idx * 3 + 1] = -2.0 + Math.random() * 2.2;
-      startPos[idx * 3 + 2] = (Math.random() - 0.5) * 2.0;
-
-      rotArr[idx * 2 + 0] = yaw;
-      rotArr[idx * 2 + 1] = pitch;
-
-      colorArr[idx * 3 + 0] = tmpColor.r;
-      colorArr[idx * 3 + 1] = tmpColor.g;
-      colorArr[idx * 3 + 2] = tmpColor.b;
-
-      const phraseI = Math.floor(Math.random() * PHRASES.length);
-      uvOffsetArr[idx * 2 + 0] = (phraseI % COLS) / COLS;
-      uvOffsetArr[idx * 2 + 1] = 1 - (Math.floor(phraseI / COLS) + 1) / ROWS;
-
-      delayArr[idx] = Math.random() * 0.45;
-      scaleArr[idx] = 0.65 + Math.random() * 0.35;
-      idx++;
+      particles.push({
+        sx: (Math.random() - 0.5) * 800,
+        sy: 120 + (Math.random() - 0.5) * 360,
+        sz: (Math.random() - 0.5) * 300,
+        bx: fx, by: fy, bz: fz,
+        fx, fy, fz,
+        sprite: stemSprites[Math.floor(Math.random() * stemSprites.length)],
+        delay: Math.random() * 0.4,
+        scale: 0.52 + Math.random() * 0.25,
+        phase: Math.random() * Math.PI * 2,
+        isPetal: false,
+      });
     }
 
-    geo.setAttribute('aStartPos', new THREE.InstancedBufferAttribute(startPos, 3));
-    geo.setAttribute('aBudPos', new THREE.InstancedBufferAttribute(budPos, 3));
-    geo.setAttribute('aBloomPos', new THREE.InstancedBufferAttribute(bloomPos, 3));
-    geo.setAttribute('aColor', new THREE.InstancedBufferAttribute(colorArr, 3));
-    geo.setAttribute('aUvOffset', new THREE.InstancedBufferAttribute(uvOffsetArr, 2));
-    geo.setAttribute('aDelay', new THREE.InstancedBufferAttribute(delayArr, 1));
-    geo.setAttribute('aScale', new THREE.InstancedBufferAttribute(scaleArr, 1));
-    geo.setAttribute('aRot', new THREE.InstancedBufferAttribute(rotArr, 2));
+    // Ambient floating hearts
+    const hearts = [];
+    for (let i = 0; i < 36; i++) {
+      hearts.push({
+        x: Math.random() * 1,
+        y: Math.random() * 1,
+        vy: 0.00035 + Math.random() * 0.0005,
+        sway: Math.random() * Math.PI * 2,
+        size: 8 + Math.random() * 12,
+        alpha: 0.18 + Math.random() * 0.32,
+      });
+    }
 
-    const mat = new THREE.ShaderMaterial({
-      uniforms: {
-        uMap: { value: atlasTexture },
-        uAssemble: { value: 0 },
-        uBloom: { value: 0 },
-        uTime: { value: 0 },
-        uCellSize: { value: new THREE.Vector2(1 / COLS, 1 / ROWS) }
-      },
-      vertexShader: `
-        attribute vec3 aStartPos;
-        attribute vec3 aBudPos;
-        attribute vec3 aBloomPos;
-        attribute vec3 aColor;
-        attribute vec2 aUvOffset;
-        attribute float aDelay;
-        attribute float aScale;
-        attribute vec2 aRot;
+    // Interactive click/tap burst hearts
+    const bursts = [];
+    function spawnBurst(x, y, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.6 + Math.random() * 3.8;
+        bursts.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 1.5,
+          life: 1,
+          size: 10 + Math.random() * 12,
+        });
+      }
+    }
 
-        uniform float uAssemble;
-        uniform float uBloom;
-        uniform float uTime;
-        uniform vec2 uCellSize;
+    // Controls: drag to spin, scroll/pinch to zoom, tap for hearts
+    let rotY = 0;
+    let targetRotY = 0;
+    let autoSpin = 0.0045;
+    let zoom = 1;
+    let targetZoom = 1;
+    let dragging = false;
+    let lastX = 0;
+    let moved = false;
 
-        varying vec2 vUv;
-        varying vec3 vColor;
-
-        mat3 rotY(float a) {
-          float c = cos(a), s = sin(a);
-          return mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
-        }
-        mat3 rotX(float a) {
-          float c = cos(a), s = sin(a);
-          return mat3(1.0, 0.0, 0.0, 0.0, c, -s, 0.0, s, c);
-        }
-
-        void main() {
-          float tA = clamp((uAssemble - aDelay * 0.5) / (1.0 - aDelay * 0.5), 0.0, 1.0);
-          float easeA = 1.0 - pow(1.0 - tA, 3.0);
-          float easeB = smoothstep(0.0, 1.0, uBloom);
-
-          vec3 targetFlower = mix(aBudPos, aBloomPos, easeB);
-          vec3 pos = mix(aStartPos, targetFlower, easeA);
-
-          pos.y += sin(uTime * 1.4 + pos.x * 2.5) * 0.01 * easeA;
-
-          mat3 m = rotY(aRot.x * easeA) * rotX(aRot.y * easeB);
-          vec3 local = m * (position * aScale);
-
-          vUv = uv * uCellSize + aUvOffset;
-          vColor = aColor;
-
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos + local, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform sampler2D uMap;
-        varying vec2 vUv;
-        varying vec3 vColor;
-
-        void main() {
-          vec4 tex = texture2D(uMap, vUv);
-          if (tex.a < 0.08) discard;
-          gl_FragColor = vec4(vColor * (0.9 + tex.r * 0.4), tex.a);
-        }
-      `,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide
+    canvas.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      moved = false;
+      lastX = e.clientX;
     });
-
-    const mesh = new THREE.InstancedMesh(geo, mat, TOTAL);
-    scene.add(mesh);
-
-    const countEl = document.getElementById('countEl');
-    const langEl = document.getElementById('langEl');
-    const zoomBtn = document.getElementById('zoomBtn');
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      if (Math.abs(dx) > 2) moved = true;
+      lastX = e.clientX;
+      targetRotY += dx * 0.008;
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (dragging && !moved) spawnBurst(e.clientX, e.clientY, 12);
+      dragging = false;
+    });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      targetZoom = Math.max(0.65, Math.min(2.6, targetZoom - e.deltaY * 0.0012));
+    }, { passive: false });
 
     let startTime = performance.now();
-    let zoomedIn = false;
-
     document.getElementById('replayBtn').addEventListener('click', () => {
       startTime = performance.now();
-      zoomedIn = false;
-      zoomBtn.textContent = 'Zoom into petals';
+      targetZoom = 1;
+      zoomBtn.textContent = 'Zoom in';
     });
-
     zoomBtn.addEventListener('click', () => {
-      zoomedIn = !zoomedIn;
-      zoomBtn.textContent = zoomedIn ? 'Zoom out' : 'Zoom into petals';
+      if (targetZoom < 1.5) {
+        targetZoom = 2.05;
+        zoomBtn.textContent = 'Zoom out';
+      } else {
+        targetZoom = 1;
+        zoomBtn.textContent = 'Zoom in';
+      }
+    });
+    document.getElementById('burstBtn').addEventListener('click', () => {
+      spawnBurst(W / 2, H * 0.42, 26);
     });
 
-    function animate(now) {
-      requestAnimationFrame(animate);
-      const t = (now - startTime) / 1000;
-
-      const assemble = Math.min(1, t / 3.0);
-      const bloom = Math.min(1, Math.max(0, (t - 2.2) / 2.6));
-
-      mat.uniforms.uAssemble.value = assemble;
-      mat.uniforms.uBloom.value = bloom;
-      mat.uniforms.uTime.value = t;
-
-      const cEase = 1 - Math.pow(1 - Math.min(1, t / 2.8), 3);
-      countEl.textContent = Math.floor(cEase * TOTAL).toLocaleString();
-      langEl.textContent = Math.floor(Math.min(1, t / 2.0) * PHRASES.length);
-
-      mesh.rotation.y = t * 0.16;
-
-      const goalPos = zoomedIn ? closeCamPos : defaultCamPos;
-      camera.position.lerp(goalPos, 0.04);
-
-      controls.update();
-      renderer.render(scene, camera);
+    function drawHeart(x, y, size, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#ff4d88';
+      ctx.translate(x, y);
+      ctx.beginPath();
+      const s = size * 0.5;
+      ctx.moveTo(0, s * 0.35);
+      ctx.bezierCurveTo(s, -s * 0.5, s * 1.4, s * 0.5, 0, s * 1.4);
+      ctx.bezierCurveTo(-s * 1.4, s * 0.5, -s, -s * 0.5, 0, s * 0.35);
+      ctx.fill();
+      ctx.restore();
     }
 
-    requestAnimationFrame(animate);
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const t = (now - startTime) / 1000;
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+      // Clear background with subtle radial vignette
+      ctx.fillStyle = '#070104';
+      ctx.fillRect(0, 0, W, H);
+
+      // Soft ambient glow behind flower
+      const cx = W * 0.5;
+      const cy = H * 0.52;
+      const glowSize = Math.min(W, H) * 0.72 * zoom;
+      ctx.globalAlpha = 0.55;
+      ctx.drawImage(glowSprite, cx - glowSize / 2, cy - glowSize * 0.62, glowSize, glowSize);
+      ctx.globalAlpha = 1;
+
+      // Animation timeline
+      const assemble = Math.min(1, t / 2.6);
+      const bloom = Math.min(1, Math.max(0, (t - 2.0) / 2.2));
+      const easeB = bloom * bloom * (3 - 2 * bloom);
+
+      // HUD counter
+      const cEase = 1 - Math.pow(1 - Math.min(1, t / 2.5), 3);
+      countEl.textContent = Math.floor(cEase * DISPLAY_COUNT_TARGET).toLocaleString();
+      if (t < 2.2) statusEl.textContent = 'Gathering petals…';
+      else if (t < 4.3) statusEl.textContent = 'Blooming for Jerin…';
+      else statusEl.textContent = 'Forever in bloom ❤️';
+
+      // Smooth camera rotation & zoom
+      if (!dragging) targetRotY += autoSpin;
+      rotY += (targetRotY - rotY) * 0.08;
+      zoom += (targetZoom - zoom) * 0.08;
+
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const baseScale = Math.min(W, H) / 480 * zoom;
+      const fov = 560;
+
+      // Update floating hearts behind/around flower
+      for (let i = 0; i < hearts.length; i++) {
+        const h = hearts[i];
+        h.y -= h.vy;
+        if (h.y < -0.05) { h.y = 1.05; h.x = Math.random(); }
+        const hx = h.x * W + Math.sin(t * 1.1 + h.sway) * 18;
+        drawHeart(hx, h.y * H, h.size, h.alpha);
+      }
+
+      // Draw flower sprites with perspective projection
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const tA = Math.min(1, Math.max(0, (assemble - p.delay) / (1 - p.delay)));
+        const eA = 1 - Math.pow(1 - tA, 3);
+
+        const tx = p.bx + (p.fx - p.bx) * easeB;
+        const ty = p.by + (p.fy - p.by) * easeB;
+        const tz = p.bz + (p.fz - p.bz) * easeB;
+
+        const x = p.sx + (tx - p.sx) * eA;
+        const y = p.sy + (ty - p.sy) * eA + Math.sin(t * 1.6 + p.phase) * 2.5 * eA;
+        const z = p.sz + (tz - p.sz) * eA;
+
+        // Rotate around Y axis
+        const rx = x * cosY - z * sinY;
+        const rz = x * sinY + z * cosY;
+
+        const persp = fov / (fov + rz + 260);
+        const sx = cx + rx * baseScale * persp;
+        const sy = cy + y * baseScale * persp;
+
+        if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) continue;
+
+        const sp = p.sprite;
+        const drawScale = p.scale * baseScale * persp * 0.92;
+        const dw = sp.width * drawScale;
+        const dh = sp.height * drawScale;
+
+        // Depth fade for clean 3D illusion
+        ctx.globalAlpha = Math.max(0.22, Math.min(0.95, 0.45 + (persp - 0.55) * 1.25)) * eA;
+        ctx.drawImage(sp, sx - dw * 0.5, sy - dh * 0.5, dw, dh);
+      }
+
+      ctx.globalAlpha = 1;
+
+      // Update tap/click heart bursts
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vy += 0.06;
+        b.life -= 0.02;
+        if (b.life <= 0) {
+          bursts.splice(i, 1);
+          continue;
+        }
+        drawHeart(b.x, b.y, b.size * (0.6 + b.life * 0.5), b.life);
+      }
+    }
+
+    requestAnimationFrame(frame);
   </script>
 </body>
 </html>
